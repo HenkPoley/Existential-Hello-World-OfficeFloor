@@ -43,9 +43,31 @@ class PaperworkTest {
     void aLateFailureCannotOverruleAPermit() throws Exception {
         var replies = new Replies();
         Permit permit = approve(Bureau.SPACE);
-        replies.permits().put(Bureau.SPACE, permit);
-        replies.failures().put(Bureau.SPACE, new IllegalStateException("An abandoned attempt"));
+        int attempt = replies.startAttempt();
+        replies.grant(Bureau.SPACE, permit);
+        replies.fail(Bureau.SPACE, attempt, new IllegalStateException("An abandoned attempt"));
+        replies.fail(Bureau.SPACE, attempt, new MotionRejectedException("Too late"));
         assertSame(permit, replies.permitFrom(Bureau.SPACE));
+    }
+
+    @Test
+    void aLateCrashBelongsToItsOwnAttempt() {
+        var replies = new Replies();
+        int abandoned = replies.startAttempt();
+        replies.startAttempt();
+        replies.fail(Bureau.SPACE, abandoned, new IllegalStateException("An abandoned attempt"));
+        var ex = assertThrows(IllegalStateException.class, () -> replies.permitFrom(Bureau.SPACE));
+        assertTrue(ex.getMessage().contains("lost its printing permit"));
+    }
+
+    @Test
+    void aVetoSurvivesARestartAndALaterPermit() throws Exception {
+        var replies = new Replies();
+        replies.fail(Bureau.SPACE, replies.startAttempt(), new MotionRejectedException("No"));
+        replies.startAttempt();
+        replies.grant(Bureau.SPACE, approve(Bureau.SPACE));
+        assertEquals(12, replies.undecided().size());
+        assertThrows(MotionRejectedException.class, replies::requireNoVeto);
     }
 
     @Test

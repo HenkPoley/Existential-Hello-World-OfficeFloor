@@ -1,5 +1,7 @@
 package io.github.henkpoley.greetings;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -37,7 +39,7 @@ public final class Main {
         }
         try {
             // The supervisor gives up first. Three attempts take at most 30 seconds.
-            Department.open().submit(System.out, minutes ? System.err : null, veto).get(40, TimeUnit.SECONDS);
+            greet(minutes, veto).get(40, TimeUnit.SECONDS);
             return 0;
         } catch (ExecutionException ex) {
             if (ex.getCause() instanceof MotionRejectedException rejection) {
@@ -54,6 +56,17 @@ public final class Main {
             System.err.println("The Department could not complete its work. " + ex);
         }
         return 1;
+    }
+
+    /** Works on another thread, so the time limit also applies to a step that gets stuck at once. */
+    private static CompletableFuture<Void> greet(boolean minutes, int veto) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return Department.open().submit(System.out, minutes ? System.err : null, veto);
+            } catch (Exception ex) {
+                throw new CompletionException(ex);
+            }
+        }).thenCompose(greeting -> greeting);
     }
 
     private Main() { }

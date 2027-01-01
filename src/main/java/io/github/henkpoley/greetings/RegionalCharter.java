@@ -33,9 +33,11 @@ final class RegionalCharter extends AbstractOfficeSource {
             seatProperties.addProperty("seat").setValue(seat.getName());
             objects.addManagedObject(seat.getSimpleName(), "department/seat.yml", seatProperties);
         }
-        String firstStep = composer.addComposition("procedure", start -> start.getConfiguration().getStart(),
-                "department/regional.yml", properties, ComposeConfiguration.class);
-        // OfficeFloor names a composed function after its section and its step.
-        frontDesk.accept("procedure." + firstStep + ".procedure");
+        composer.addComposition("procedure", start -> {
+            Procedure.requireEnding(start.getConfiguration(), IssuePermit.class);
+            start.getStartFunction().addExecutionExplorer(steps ->
+                    frontDesk.accept(steps.getInitialManagedFunction().getManagedFunctionName()));
+            return null;
+        }, "department/regional.yml", properties, ComposeConfiguration.class);
     }
 }

@@ -186,4 +186,25 @@ class DepartmentTest {
         assertInstanceOf(MotionRejectedException.class, ex.getCause());
         assertEquals(13, convened.get());
     }
+
+    @Test
+    void aDeputyVotesWhenTheChairIsStuck() throws Exception {
+        // Ballots for these hearings block while this test holds their locks.
+        var first = stuckHearing();
+        var second = stuckHearing();
+        var chair = department.floor().getOffice(Bureau.SPACE.office).getFunctionManager("procedure.chair.procedure");
+        var stdout = new ByteArrayOutputStream();
+        synchronized (first) {
+            synchronized (second) {
+                chair.invokeProcess(first, null);
+                chair.invokeProcess(second, null);
+                department.submit(stdout, null, 0).get(8, TimeUnit.SECONDS);
+            }
+        }
+        assertArrayEquals(original, stdout.toByteArray());
+    }
+
+    private static Paperwork.Hearing stuckHearing() {
+        return new Paperwork.Application(Bureau.SPACE, false, permit -> { }).prepare().grantProvisionalExistence().convene();
+    }
 }

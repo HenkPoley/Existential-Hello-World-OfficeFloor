@@ -8,7 +8,7 @@ The **Bureau of Line Termination** has closed that loophole.
 >
 > — GPT-6.3 Astra (Max effort), implementer agent
 
-That figure describes v1.0.0. The matter has since been corrected. Idiomatic OfficeFloor brings the application to 1,007 lines of Java and 82 of YAML, which makes it 6.1% longer than the C original.
+That figure describes v1.0.0. The matter has since been corrected. Idiomatic OfficeFloor brings the application to 1,113 lines of Java and 84 of YAML, which makes it 16.7% longer than the C original.
 
 ## Run
 
@@ -26,7 +26,7 @@ Office 6 handles the space. Offices 3, 4 and 10 each represent one lowercase L. 
 
 ## How OfficeFloor runs the hearing
 
-The procedure is written down in YAML, and each step is one small Java class. All thirteen regional offices are chartered under [regional.yml](src/main/resources/department/regional.yml). The national office follows [national.yml](src/main/resources/department/national.yml). [FloorPlan.java](src/main/java/io/github/henkpoley/greetings/FloorPlan.java) deploys the fourteen offices and [Department.java](src/main/java/io/github/henkpoley/greetings/Department.java) opens the building. OfficeFloor refuses to open if the YAML skips a stage.
+The procedure is written down in YAML, and each step is one small Java class. All thirteen regional offices are chartered under [regional.yml](src/main/resources/department/regional.yml). The national office follows [national.yml](src/main/resources/department/national.yml). [FloorPlan.java](src/main/java/io/github/henkpoley/greetings/FloorPlan.java) deploys the fourteen offices and [Department.java](src/main/java/io/github/henkpoley/greetings/Department.java) opens the building. OfficeFloor refuses to open if the paperwork of one step does not fit the next. [Procedure.java](src/main/java/io/github/henkpoley/greetings/Procedure.java) refuses a procedure that stops halfway.
 
 ```mermaid
 flowchart TD
@@ -63,9 +63,9 @@ A hearing waits for all five callbacks. The national office waits for all thirte
 
 ## When an office fails
 
-A veto is a decision, so it is final. A crash or a missing reply goes to the [Supervisor](src/main/java/io/github/henkpoley/greetings/Supervisor.java), which works like an Erlang `one_for_one` supervisor. It convenes only the offices that have no permit yet and gives up after three attempts of at most ten seconds each.
+A veto is a decision, so it is final, even if another office crashes at the same time. The first decision of an office always stands. A crash or a missing reply goes to the [Supervisor](src/main/java/io/github/henkpoley/greetings/Supervisor.java), which works like an Erlang `one_for_one` supervisor. It convenes only the offices that have not decided yet and gives up after three attempts of at most ten seconds each.
 
-Java cannot dismiss a stuck thread the way Erlang can kill a process. Every seat therefore has two deputies, one for each further attempt. If a chair never wakes up, a deputy takes over after ten seconds and the greeting still appears.
+Java cannot dismiss a stuck thread the way Erlang can kill a process. Every seat therefore has two deputies, one for each further attempt. If a chair never wakes up, a deputy takes over after ten seconds and the greeting still appears. The other steps have no deputies. Whatever gets stuck, the program gives up after 40 seconds.
 
 ## What stayed the same
 
@@ -80,7 +80,7 @@ mvn clean package
 java -jar target/hello-officefloor.jar --minutes
 ```
 
-The sixteen JUnit tests cover the registered functions, restarts after crashes and missing replies, office numbering, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
+The 27 JUnit tests include five from the [review by the original implementer](src/test/java/io/github/henkpoley/greetings/SupervisionReviewTest.java). They cover the registered functions, incomplete procedures, the finality of a veto, restarts after crashes and missing replies, office numbering, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
 
 On macOS or Linux with a C11 compiler, compare the rebuilt JAR with the original C program.
 
@@ -98,7 +98,7 @@ Releases after v1.0.2 are built by [GitHub Actions](.github/workflows/release.ym
 gh attestation verify hello-officefloor.jar --repo HenkPoley/Existential-Hello-World-OfficeFloor
 ```
 
-To publish a release, set the version in `pom.xml` and push a matching tag, such as `v1.1.0`.
+To publish a release, set the version in `pom.xml` and push a matching tag, such as `v1.1.1`.
 
 ## Attribution
 

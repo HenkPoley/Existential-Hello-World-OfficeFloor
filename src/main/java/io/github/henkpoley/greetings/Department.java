@@ -20,7 +20,13 @@ final class Department implements AutoCloseable {
         compiler.setOfficeFloorSource(plan);
         var compiled = new OfficeFloor[1];
         // Use proxies for the flow interfaces. Compiled ones would force our own types to be public.
-        OfficeFloorJavaCompiler.runWithoutCompiler(() -> compiled[0] = compiler.compile("Department"));
+        try {
+            OfficeFloorJavaCompiler.runWithoutCompiler(() -> compiled[0] = compiler.compile("Department"));
+        } catch (Exception | Error ex) {
+            Throwable reason = ex;
+            while (reason.getCause() != null) reason = reason.getCause();
+            throw new IllegalStateException("The building may not open. " + reason.getMessage(), ex);
+        }
         floor = compiled[0];
         floor.openOfficeFloor();
         try {

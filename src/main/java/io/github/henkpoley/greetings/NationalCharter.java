@@ -30,7 +30,10 @@ final class NationalCharter extends AbstractOfficeSource {
         composer.addGovernance("audit", GovernanceEmployer.employGovernanceArchitect(office, composer, context)
                 .addGovernance("audit", "department/audit.yml", properties));
         frontDesk.accept(composer.addComposition("procedure",
-                start -> start.getStartFunction().addExternalServiceInput(Request.class, Envelope.class),
+                start -> {
+                    Procedure.requireEnding(start.getConfiguration(), PublishGreeting.class);
+                    return start.getStartFunction().addExternalServiceInput(Request.class, Envelope.class);
+                },
                 "department/national.yml", properties, ComposeConfiguration.class));
     }
 }

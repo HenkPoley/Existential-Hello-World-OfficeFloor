@@ -19,6 +19,8 @@ supervise:
   class: io.github.henkpoley.greetings.Supervisor
   outputs:
     restart: convene
+  escalations:
+    io.github.henkpoley.greetings.MotionRejectedException: deny
 
 deny:
   class: io.github.henkpoley.greetings.DenyGreeting
