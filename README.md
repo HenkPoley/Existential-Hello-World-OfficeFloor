@@ -83,6 +83,16 @@ sh verify.sh target/hello-officefloor.jar
 
 To check the released JAR instead, place it in the repository root and run `sh verify.sh hello-officefloor.jar`. The script compiles [the original C source](reference/helloworld.c), compares the raw bytes with and without minutes and checks the exit codes for two vetoes and an invalid argument. Maven tests use a saved copy of the C output, so the C compiler is optional.
 
+## Provenance
+
+Releases after v1.0.2 are built by [GitHub Actions](.github/workflows/release.yml) and come with a signed build attestation. With the [GitHub CLI](https://cli.github.com), check that your greeting was issued by the proper authorities.
+
+```sh
+gh attestation verify hello-officefloor.jar --repo HenkPoley/Existential-Hello-World-OfficeFloor
+```
+
+To publish a release, set the version in `pom.xml` and push a matching tag, such as `v1.0.3`.
+
 ## Attribution
 
 Adapted from [Jean-Francois Lachance-Caumartin's Existential Hello World](https://github.com/effjy/Existential-Hello-World/tree/a2102613a0da8f35d758822b9da688d730857f2e) under the [MIT licence](LICENSE). The Java port is also distributed under the MIT licence.
