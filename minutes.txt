@@ -1,0 +1,17 @@
+DEPARTMENT OF EXISTENTIAL PROGRAMMING
+No.  Office                               Aye Nay Abs  Ink  Receipt
+01   Bureau of Capital H                    4   0   1  196  516073d2
+02   Bureau of Lowercase E                  4   0   1  202  a2c6eb16
+03   Bureau of First Lowercase L            4   0   1  214  4993da39
+04   Bureau of Second Lowercase L           4   0   1  226  9329bc4e
+05   Bureau of First Lowercase O            4   0   1  154  265580b7
+06   Bureau of Strategic Whitespace         4   0   1   46  50ad0982
+07   Bureau of Capital W                    4   0   1   51  a55c177f
+08   Bureau of Second Lowercase O           4   0   1   39  4abe3336
+09   Bureau of Lowercase R                  4   0   1   63  99826b7f
+10   Bureau of Third Lowercase L            4   0   1   99  330adbe8
+11   Bureau of Lowercase D                  4   0   1  201  661bbaad
+12   Bureau of Final Exclamation            4   0   1  207  d0397def
+13   Bureau of Line Termination             4   0   1    –  a474fedb
+Audit passed. 13 permits, 65 ballots. Greeting ledger 0x0bef2f7e.
+The newline is authorised. Member five is still looking for the agenda.

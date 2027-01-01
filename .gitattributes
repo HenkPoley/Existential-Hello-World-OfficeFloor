@@ -1,0 +1,5 @@
+*.ansi binary
+*.jar binary
+*.java text eol=lf
+*.c text eol=lf
+*.sh text eol=lf

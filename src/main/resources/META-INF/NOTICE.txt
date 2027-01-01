@@ -1,0 +1,11 @@
+Existential Hello World, OfficeFloor edition
+
+Adapted from Jean-Francois Lachance-Caumartin's Existential Hello World
+https://github.com/effjy/Existential-Hello-World/tree/a2102613a0da8f35d758822b9da688d730857f2e
+The original work is distributed under the MIT license (LICENSE-hello.txt).
+
+The executable includes the unmodified OfficeFrame 4.2.0 classes from OfficeFloor
+https://github.com/officefloor/OfficeFloor
+Copyright Daniel Sagenschneider and contributors.
+Distributed under Apache License 2.0 (LICENSE-officeframe.txt).
+This is an independent example.
