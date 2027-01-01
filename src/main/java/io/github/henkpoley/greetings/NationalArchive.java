@@ -1,13 +1,7 @@
 package io.github.henkpoley.greetings;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
-import java.util.Locale;
 
 import io.github.henkpoley.greetings.Paperwork.Permit;
 
@@ -57,38 +51,15 @@ final class NationalArchive {
         certified = false;
     }
 
-    void publish(OutputStream output, PrintStream minutes) throws IOException {
+    /** Nobody sees the permits before the audit has been signed. */
+    List<Permit> certifiedPermits() {
         require(certified, "The national audit has not been signed");
-        StringBuilder text = new StringBuilder();
-        if (minutes != null) {
-            minutes.println("DEPARTMENT OF EXISTENTIAL PROGRAMMING");
-            minutes.println("No.  Office                               Aye Nay Abs  Ink  Receipt");
-        }
-        for (Permit permit : permits) {
-            boolean newline = permit.bureau() == Bureau.LINE_FEED;
-            if (!newline) text.append("\033[38;5;").append(permit.colour()).append('m');
-            text.append((char) permit.glyph());
-            if (!newline) text.append("\033[0m");
-            if (minutes != null) {
-                var votes = permit.minutes();
-                minutes.printf(Locale.ROOT, "%02d   %-36s %3d %3d %3d  %3s  %08x%n",
-                        permit.bureau().number(), permit.bureau().office,
-                        votes.ayes(), votes.nays(), votes.abstentions(),
-                        newline ? "–" : Integer.toString(permit.colour()), permit.receipt());
-            }
-        }
-        if (minutes != null) {
-            int ballots = permits.stream().map(Permit::minutes)
-                    .mapToInt(m -> m.ayes() + m.nays() + m.abstentions()).sum();
-            minutes.println("Audit passed. " + permits.size() + " permits, " + ballots
-                    + " ballots. Greeting ledger 0x" + HexFormat.of().toHexDigits(ledger) + ".");
-            minutes.println("The newline is authorised. Member five is still looking for the agenda.");
-        }
-        output.write(text.toString().getBytes(StandardCharsets.US_ASCII));
-        output.flush();
-        if (output instanceof PrintStream stream && stream.checkError()) {
-            throw new IOException("The Office of Printing could not write to stdout");
-        }
+        return List.copyOf(permits);
+    }
+
+    int certifiedLedger() {
+        require(certified, "The national audit has not been signed");
+        return ledger;
     }
 
     private static void require(boolean valid, String reason) {

@@ -64,6 +64,7 @@ class DepartmentTest {
         }
         assertArrayEquals(original, stdout.toByteArray());
         var text = report.toString(StandardCharsets.UTF_8);
+        assertTrue(text.chars().allMatch(c -> c < 128), "The minutes must survive an ASCII terminal");
         assertTrue(text.contains("13 permits, 65 ballots"));
         assertTrue(text.contains("0x0bef2f7e"));
         assertTrue(text.contains("Bureau of Strategic Whitespace"));

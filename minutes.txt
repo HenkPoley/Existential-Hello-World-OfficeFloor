@@ -12,6 +12,6 @@ No.  Office                               Aye Nay Abs  Ink  Receipt
 10   Bureau of Third Lowercase L            4   0   1   99  330adbe8
 11   Bureau of Lowercase D                  4   0   1  201  661bbaad
 12   Bureau of Final Exclamation            4   0   1  207  d0397def
-13   Bureau of Line Termination             4   0   1    –  a474fedb
+13   Bureau of Line Termination             4   0   1    -  a474fedb
 Audit passed. 13 permits, 65 ballots. Greeting ledger 0x0bef2f7e.
 The newline is authorised. Member five is still looking for the agenda.

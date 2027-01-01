@@ -7,8 +7,17 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
+import io.github.henkpoley.greetings.Paperwork.Application;
+import io.github.henkpoley.greetings.Paperwork.Approved;
+import io.github.henkpoley.greetings.Paperwork.Form;
+import io.github.henkpoley.greetings.Paperwork.Hearing;
+import io.github.henkpoley.greetings.Paperwork.IrrevocablyPrintable;
 import io.github.henkpoley.greetings.Paperwork.Member;
+import io.github.henkpoley.greetings.Paperwork.Permit;
+import io.github.henkpoley.greetings.Paperwork.Provisional;
+import io.github.henkpoley.greetings.Paperwork.Recognised;
 import net.officefloor.frame.api.OfficeFrame;
 import net.officefloor.frame.api.build.ManagedFunctionBuilder;
 import net.officefloor.frame.api.build.None;
@@ -29,7 +38,7 @@ final class Department {
     private static final String FILE = "File printing permits";
     private static final String PRINT = "Publish greeting";
 
-    private enum Input { APPLICATION }
+    private enum Input { PAPERWORK }
     private enum Desk { REQUEST, ARCHIVE }
 
     static OfficeFloor build() throws Exception {
@@ -46,41 +55,49 @@ final class Department {
     }
 
     private static void charter(OfficeBuilder office) {
-        step(office, START, "Grant provisional existence", Paperwork::prepare);
-        step(office, "Grant provisional existence", "Hold hearing", Paperwork::grantProvisionalExistence);
+        // OfficeFloor also checks that each step accepts what the previous one hands over.
+        step(office, START, Application.class, Application::prepare, "Grant provisional existence", Form.class);
+        step(office, "Grant provisional existence", Form.class, Form::grantProvisionalExistence,
+                "Hold hearing", Provisional.class);
 
         ManagedFunctionBuilder<Input, Member> hearing = office.addManagedFunction("Hold hearing", () -> context -> {
-            Paperwork application = (Paperwork) context.getObject(Input.APPLICATION);
+            Hearing session = ((Provisional) context.getObject(Input.PAPERWORK)).convene();
             for (Member member : Member.values()) {
                 // A callback makes the next function wait for every ballot.
-                context.doFlow(member, application, FlowCallback.ESCALATE);
+                context.doFlow(member, session, FlowCallback.ESCALATE);
             }
-            context.setNextFunctionArgument(application);
+            context.setNextFunctionArgument(session);
         });
-        hearing.linkParameter(Input.APPLICATION, Paperwork.class);
-        hearing.setNextFunction("Recognise existence", Paperwork.class);
+        hearing.linkParameter(Input.PAPERWORK, Provisional.class);
+        hearing.setNextFunction("Recognise existence", Hearing.class);
         for (Member member : Member.values()) {
             String name = "Ballot of " + member.name();
             office.registerTeam(member.name(), member.name());
-            var ballot = step(office, name, null, application -> application.vote(member));
-            ballot.setResponsibleTeam(member.name());
-            hearing.linkFlow(member, name, Paperwork.class, true);
+            lastStep(office, name, Hearing.class, session -> session.vote(member))
+                    .setResponsibleTeam(member.name());
+            hearing.linkFlow(member, name, Hearing.class, true);
         }
-        step(office, "Recognise existence", "Approve existence", Paperwork::recognise);
-        step(office, "Approve existence", "Authorise typography", Paperwork::approve);
-        step(office, "Authorise typography", "Issue permit", Paperwork::authorise);
-        step(office, "Issue permit", null, Paperwork::issuePermit);
+        step(office, "Recognise existence", Hearing.class, Hearing::recognise, "Approve existence", Recognised.class);
+        step(office, "Approve existence", Recognised.class, Recognised::approve,
+                "Authorise typography", Approved.class);
+        step(office, "Authorise typography", Approved.class, Approved::authorise,
+                "Issue permit", IrrevocablyPrintable.class);
+        lastStep(office, "Issue permit", IrrevocablyPrintable.class, IrrevocablyPrintable::issuePermit);
     }
 
-    private static ManagedFunctionBuilder<Input, None> step(OfficeBuilder office, String name,
-                                                            String next, Consumer<Paperwork> work) {
-        ManagedFunctionBuilder<Input, None> function = office.addManagedFunction(name, () -> context -> {
-            Paperwork application = (Paperwork) context.getObject(Input.APPLICATION);
-            work.accept(application);
-            if (next != null) context.setNextFunctionArgument(application);
-        });
-        function.linkParameter(Input.APPLICATION, Paperwork.class);
-        if (next != null) function.setNextFunction(next, Paperwork.class);
+    private static <I, O> void step(OfficeBuilder office, String name, Class<I> accepts, Function<I, O> work,
+                                    String next, Class<O> handsOver) {
+        ManagedFunctionBuilder<Input, None> function = office.addManagedFunction(name, () -> context ->
+                context.setNextFunctionArgument(work.apply(accepts.cast(context.getObject(Input.PAPERWORK)))));
+        function.linkParameter(Input.PAPERWORK, accepts);
+        function.setNextFunction(next, handsOver);
+    }
+
+    private static <I> ManagedFunctionBuilder<Input, None> lastStep(OfficeBuilder office, String name,
+                                                                    Class<I> accepts, Consumer<I> work) {
+        ManagedFunctionBuilder<Input, None> function = office.addManagedFunction(name, () -> context ->
+                work.accept(accepts.cast(context.getObject(Input.PAPERWORK))));
+        function.linkParameter(Input.PAPERWORK, accepts);
         return function;
     }
 
@@ -116,7 +133,9 @@ final class Department {
                 if (failure != null) throw failure;
             }
             for (Bureau bureau : Bureau.IN_GREETING_ORDER) {
-                archive.file(request.applications.get(bureau).permit());
+                Permit permit = request.permits.get(bureau);
+                if (permit == null) throw new IllegalStateException(bureau.office + " lost its printing permit");
+                archive.file(permit);
             }
             context.setNextFunctionArgument(request);
         });
@@ -127,7 +146,11 @@ final class Department {
         archiveFunction(office, PRINT, context -> {
             Request request = (Request) context.getObject(Desk.REQUEST);
             NationalArchive archive = (NationalArchive) context.getObject(Desk.ARCHIVE);
-            archive.publish(request.output, request.minutes);
+            var permits = archive.certifiedPermits();
+            if (request.minutes != null) {
+                new MinutesClerk(request.minutes).record(permits, archive.certifiedLedger());
+            }
+            new PrintingOffice(request.output).publish(permits);
         });
     }
 
@@ -143,8 +166,9 @@ final class Department {
         final OfficeFloor floor;
         final OutputStream output;
         final PrintStream minutes;
-        final Map<Bureau, Paperwork> applications = new EnumMap<>(Bureau.class);
+        final Map<Bureau, Application> applications = new EnumMap<>(Bureau.class);
         // Regional offices may reply at the same time.
+        final Map<Bureau, Permit> permits = Collections.synchronizedMap(new EnumMap<>(Bureau.class));
         final Map<Bureau, Throwable> failures = Collections.synchronizedMap(new EnumMap<>(Bureau.class));
 
         Request(OfficeFloor floor, OutputStream output, PrintStream minutes, int vetoOffice) {
@@ -152,7 +176,8 @@ final class Department {
             this.output = output;
             this.minutes = minutes;
             for (Bureau bureau : Bureau.values()) {
-                applications.put(bureau, new Paperwork(bureau, vetoOffice == bureau.number()));
+                applications.put(bureau, new Application(bureau, vetoOffice == bureau.number(),
+                        permit -> permits.put(bureau, permit)));
             }
         }
     }

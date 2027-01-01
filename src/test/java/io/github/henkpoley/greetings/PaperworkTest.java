@@ -2,35 +2,35 @@ package io.github.henkpoley.greetings;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import io.github.henkpoley.greetings.Paperwork.Application;
+import io.github.henkpoley.greetings.Paperwork.Hearing;
 import io.github.henkpoley.greetings.Paperwork.Member;
 import io.github.henkpoley.greetings.Paperwork.Permit;
 
 class PaperworkTest {
-    private static Permit approve(Bureau bureau) {
-        var p = new Paperwork(bureau, false);
-        p.prepare();
-        p.grantProvisionalExistence();
-        for (Member seat : Member.values()) p.vote(seat);
-        p.recognise();
-        p.approve();
-        p.authorise();
-        p.issuePermit();
-        return p.permit();
+    private static Hearing convene(Bureau bureau, Consumer<Permit> outbox) {
+        return new Application(bureau, false, outbox).prepare().grantProvisionalExistence().convene();
     }
 
+    private static Permit approve(Bureau bureau) {
+        var outbox = new ArrayList<Permit>();
+        var hearing = convene(bureau, outbox::add);
+        for (Member seat : Member.values()) hearing.vote(seat);
+        hearing.recognise().approve().authorise().issuePermit();
+        assertEquals(1, outbox.size());
+        return outbox.get(0);
+    }
+
+    // Skipping a stage no longer compiles, so only the ballot box needs a runtime check.
     @Test
-    void noDuplicateVotesOrShortcuts() {
-        var p = new Paperwork(Bureau.SPACE, false);
-        assertThrows(IllegalStateException.class, p::grantProvisionalExistence);
-        p.prepare();
-        p.grantProvisionalExistence();
-        p.vote(Member.CHAIR);
-        assertThrows(IllegalStateException.class, () -> p.vote(Member.CHAIR));
-        assertThrows(MotionRejectedException.class, p::recognise);
-        assertThrows(IllegalStateException.class, p::authorise);
-        assertThrows(IllegalStateException.class, p::issuePermit);
+    void noDuplicateVotesOrMissingQuorum() {
+        var hearing = convene(Bureau.SPACE, permit -> fail("No permit was authorised"));
+        hearing.vote(Member.CHAIR);
+        assertThrows(IllegalStateException.class, () -> hearing.vote(Member.CHAIR));
+        assertThrows(MotionRejectedException.class, hearing::recognise);
     }
 
     @Test
@@ -59,9 +59,8 @@ class PaperworkTest {
         assertThrows(IllegalStateException.class, () -> archive.file(approve(Bureau.SECOND_L)));
         archive.file(good);
         assertThrows(IllegalStateException.class, archive::audit);
-        var output = new ByteArrayOutputStream();
-        assertThrows(IllegalStateException.class, () -> archive.publish(output, null));
-        assertEquals(0, output.size());
+        assertThrows(IllegalStateException.class, archive::certifiedPermits);
+        assertThrows(IllegalStateException.class, archive::certifiedLedger);
     }
 
     @Test
@@ -77,6 +76,6 @@ class PaperworkTest {
             archive.file(permit);
         }
         assertThrows(IllegalStateException.class, archive::audit);
-        assertThrows(IllegalStateException.class, () -> archive.publish(new ByteArrayOutputStream(), null));
+        assertThrows(IllegalStateException.class, archive::certifiedPermits);
     }
 }

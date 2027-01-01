@@ -8,7 +8,7 @@ The **Bureau of Line Termination** has closed that loophole.
 >
 > — GPT-6.3 Astra (Max effort), implementer agent
 
-That figure describes v1.0.0. Version 1.0.1 added 46 lines in the name of idiomatic Java, which brings the regrettable reduction down to 42.3%.
+That figure describes v1.0.0. Idiomatic Java has since added 164 lines, which brings the regrettable reduction down to 30.8% as of v1.0.2.
 
 ## Run
 
@@ -56,11 +56,13 @@ flowchart TD
 | Process-scoped managed object | Each greeting gets its own [NationalArchive](src/main/java/io/github/henkpoley/greetings/NationalArchive.java) |
 | Governance | [ArchiveAudit](src/main/java/io/github/henkpoley/greetings/ArchiveAudit.java) checks the filed permits before OfficeFloor invokes the printer |
 
+The archive only files and audits. The [PrintingOffice](src/main/java/io/github/henkpoley/greetings/PrintingOffice.java) writes the greeting and the [MinutesClerk](src/main/java/io/github/henkpoley/greetings/MinutesClerk.java) writes the minutes. Neither sees a permit before the audit is signed.
+
 A hearing waits for all five callbacks. The national office waits for all thirteen replies and files successful applications in character order. A rejection reaches the caller before any bytes are printed. On success, the printer can use the archive only after OfficeFloor has enforced the audit.
 
 ## What stayed the same
 
-[Bureau.java](src/main/java/io/github/henkpoley/greetings/Bureau.java) holds the original budgets and palette indices. [Paperwork.java](src/main/java/io/github/henkpoley/greetings/Paperwork.java) reproduces the 32-bit arithmetic, seals, votes and receipts. The twelve original receipts still produce ledger `0x0bef2f7e`. Office 13 receives a separate permit and prints a plain LF. The complete greeting is 188 bytes, including the ANSI escapes, resets and final LF.
+[Bureau.java](src/main/java/io/github/henkpoley/greetings/Bureau.java) holds the original budgets and palette indices. [Paperwork.java](src/main/java/io/github/henkpoley/greetings/Paperwork.java) reproduces the 32-bit arithmetic, seals, votes and receipts. Each stage of an application is its own immutable type, so skipping a stage does not compile. Only the ballot box is mutable. The twelve original receipts still produce ledger `0x0bef2f7e`. Office 13 receives a separate permit and prints a plain LF. The complete greeting is 188 bytes, including the ANSI escapes, resets and final LF.
 
 ## Build and verify
 
