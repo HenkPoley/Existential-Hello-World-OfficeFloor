@@ -2,9 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>example.greetings</groupId>
+  <groupId>io.github.henkpoley</groupId>
   <artifactId>hello-officefloor</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <name>Existential Hello World — OfficeFloor edition</name>
 
   <properties>
@@ -60,7 +60,7 @@
               </filters>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>example.greetings.Main</mainClass>
+                  <mainClass>io.github.henkpoley.greetings.Main</mainClass>
                 </transformer>
               </transformers>
             </configuration>

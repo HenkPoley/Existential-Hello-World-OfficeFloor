@@ -1,4 +1,4 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import net.officefloor.frame.api.build.None;
 import net.officefloor.frame.api.governance.Governance;

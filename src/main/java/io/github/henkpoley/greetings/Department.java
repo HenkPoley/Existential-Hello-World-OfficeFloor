@@ -1,11 +1,14 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-import example.greetings.Paperwork.Member;
+import io.github.henkpoley.greetings.Paperwork.Member;
 import net.officefloor.frame.api.OfficeFrame;
 import net.officefloor.frame.api.build.ManagedFunctionBuilder;
 import net.officefloor.frame.api.build.None;
@@ -94,9 +97,10 @@ final class Department {
             for (Bureau bureau : Bureau.values()) {
                 var function = request.floor.getOffice(bureau.office).getFunctionManager(START);
                 var pending = context.createAsynchronousFlow();
-                int position = bureau.ordinal();
-                function.invokeProcess(request.applications[position], failure ->
-                        pending.complete(() -> request.failures[position] = failure));
+                function.invokeProcess(request.applications.get(bureau), failure ->
+                        pending.complete(() -> {
+                            if (failure != null) request.failures.put(bureau, failure);
+                        }));
             }
             context.setNextFunctionArgument(request);
         });
@@ -107,10 +111,13 @@ final class Department {
             Request request = (Request) context.getObject(Desk.REQUEST);
             NationalArchive archive = (NationalArchive) context.getObject(Desk.ARCHIVE);
             // All regional processes have finished. File permits in greeting order.
-            for (Throwable failure : request.failures) {
+            for (Bureau bureau : Bureau.IN_GREETING_ORDER) {
+                Throwable failure = request.failures.get(bureau);
                 if (failure != null) throw failure;
             }
-            for (Paperwork application : request.applications) archive.file(application.permit());
+            for (Bureau bureau : Bureau.IN_GREETING_ORDER) {
+                archive.file(request.applications.get(bureau).permit());
+            }
             context.setNextFunctionArgument(request);
         });
         filing.addGovernance(AUDIT);
@@ -136,15 +143,16 @@ final class Department {
         final OfficeFloor floor;
         final OutputStream output;
         final PrintStream minutes;
-        final Paperwork[] applications = new Paperwork[Bureau.values().length];
-        final Throwable[] failures = new Throwable[applications.length];
+        final Map<Bureau, Paperwork> applications = new EnumMap<>(Bureau.class);
+        // Regional offices may reply at the same time.
+        final Map<Bureau, Throwable> failures = Collections.synchronizedMap(new EnumMap<>(Bureau.class));
 
         Request(OfficeFloor floor, OutputStream output, PrintStream minutes, int vetoOffice) {
             this.floor = floor;
             this.output = output;
             this.minutes = minutes;
             for (Bureau bureau : Bureau.values()) {
-                applications[bureau.ordinal()] = new Paperwork(bureau, vetoOffice == bureau.number());
+                applications.put(bureau, new Paperwork(bureau, vetoOffice == bureau.number()));
             }
         }
     }

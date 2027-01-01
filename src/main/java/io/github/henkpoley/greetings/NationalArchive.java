@@ -1,4 +1,4 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -9,7 +9,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 
-import example.greetings.Paperwork.Permit;
+import io.github.henkpoley.greetings.Paperwork.Permit;
 
 /** The process owns the archive. No two greetings share a ledger or a permit. */
 final class NationalArchive {
@@ -19,7 +19,7 @@ final class NationalArchive {
 
     void file(Permit permit) {
         require(!certified, "The archive is closed");
-        require(permits.size() == permit.bureau().ordinal(), "A character jumped the queue");
+        require(permits.size() == permit.bureau().position(), "A character jumped the queue");
         require(permit.hasValidReceipt(), "Receipt rejected on arrival");
         permits.add(permit);
         // Keep the twelve-character ledger comparable with the C version.
@@ -35,7 +35,7 @@ final class NationalArchive {
         for (int i = 0; i < permits.size(); i++) {
             Permit permit = permits.get(i);
             Bureau bureau = permit.bureau();
-            require(bureau.ordinal() == i && permit.hasValidReceipt(), "Invalid archive entry");
+            require(bureau.position() == i && permit.hasValidReceipt(), "Invalid archive entry");
             require(permit.minutes().passed(), "Committee approval missing");
             if (bureau == Bureau.LINE_FEED) {
                 require(permit.glyph() == '\n' && permit.colour() == 0, "Invalid line terminator");

@@ -1,11 +1,11 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import org.junit.jupiter.api.Test;
-import example.greetings.Paperwork.Member;
-import example.greetings.Paperwork.Permit;
+import io.github.henkpoley.greetings.Paperwork.Member;
+import io.github.henkpoley.greetings.Paperwork.Permit;
 
 class PaperworkTest {
     private static Permit approve(Bureau bureau) {
@@ -28,9 +28,16 @@ class PaperworkTest {
         p.grantProvisionalExistence();
         p.vote(Member.CHAIR);
         assertThrows(IllegalStateException.class, () -> p.vote(Member.CHAIR));
-        assertThrows(IllegalStateException.class, p::recognise);
+        assertThrows(MotionRejectedException.class, p::recognise);
         assertThrows(IllegalStateException.class, p::authorise);
         assertThrows(IllegalStateException.class, p::issuePermit);
+    }
+
+    @Test
+    void officeNumbersCoverTheGreetingWithoutGapsOrDuplicates() {
+        for (int i = 0; i < Bureau.values().length; i++) {
+            assertEquals(i, Bureau.IN_GREETING_ORDER.get(i).position());
+        }
     }
 
     @Test
@@ -39,7 +46,7 @@ class PaperworkTest {
                           0x265580b7, 0x50ad0982, 0xa55c177f, 0x4abe3336,
                           0x99826b7f, 0x330adbe8, 0x661bbaad, 0xd0397def};
         for (int i = 0; i < receipts.length; i++) {
-            assertEquals(receipts[i], approve(Bureau.values()[i]).receipt());
+            assertEquals(receipts[i], approve(Bureau.IN_GREETING_ORDER.get(i)).receipt());
         }
     }
 
@@ -60,11 +67,11 @@ class PaperworkTest {
     @Test
     void duplicateInkIsCaughtAtTheAuditEvenWithAConsistentReceipt() {
         var archive = new NationalArchive();
-        for (Bureau bureau : Bureau.values()) {
+        for (Bureau bureau : Bureau.IN_GREETING_ORDER) {
             Permit permit = approve(bureau);
             if (bureau == Bureau.LOWER_E) {
                 int ink = Bureau.CAPITAL_H.colour();
-                int receipt = Paperwork.receiptFor(permit.glyph(), bureau.ordinal(), ink);
+                int receipt = Paperwork.receiptFor(permit.glyph(), bureau.position(), ink);
                 permit = new Permit(bureau, permit.glyph(), ink, receipt, permit.minutes());
             }
             archive.file(permit);

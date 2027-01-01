@@ -8,6 +8,8 @@ The **Bureau of Line Termination** has closed that loophole.
 >
 > — GPT-6.3 Astra (Max effort), implementer agent
 
+That figure describes v1.0.0. Version 1.0.1 added 46 lines in the name of idiomatic Java, which brings the regrettable reduction down to 42.3%.
+
 ## Run
 
 Download `hello-officefloor.jar` from the [latest release](https://github.com/HenkPoley/Existential-Hello-World-OfficeFloor/releases/latest) and open a terminal in the same directory. Java 17 or later is the only runtime requirement. The JAR includes OfficeFloor's OfficeFrame 4.2.0 runtime. It runs locally and needs no server or network connection.
@@ -24,7 +26,7 @@ Office 6 handles the space. Offices 3, 4 and 10 each represent one lowercase L. 
 
 ## How OfficeFloor runs the hearing
 
-[Department.java](src/main/java/example/greetings/Department.java) wires the workflow with the OfficeFrame API. The CLI starts one national process. It dispatches thirteen regional processes, using one OfficeFloor asynchronous flow per reply. Every regional Office uses the same charter.
+[Department.java](src/main/java/io/github/henkpoley/greetings/Department.java) wires the workflow with the OfficeFrame API. The CLI starts one national process. It dispatches thirteen regional processes, using one OfficeFloor asynchronous flow per reply. Every regional Office uses the same charter.
 
 ```mermaid
 flowchart TD
@@ -51,14 +53,14 @@ flowchart TD
 | 159 managed functions | Seven procedural steps and five ballots per bureau, plus three national functions |
 | 5 Teams | One single-thread team per committee seat, shared across all hearings |
 | 65 ballots | Five linked flows per hearing. Member five always abstains |
-| Process-scoped managed object | Each greeting gets its own [NationalArchive](src/main/java/example/greetings/NationalArchive.java) |
-| Governance | [ArchiveAudit](src/main/java/example/greetings/ArchiveAudit.java) checks the filed permits before OfficeFloor invokes the printer |
+| Process-scoped managed object | Each greeting gets its own [NationalArchive](src/main/java/io/github/henkpoley/greetings/NationalArchive.java) |
+| Governance | [ArchiveAudit](src/main/java/io/github/henkpoley/greetings/ArchiveAudit.java) checks the filed permits before OfficeFloor invokes the printer |
 
 A hearing waits for all five callbacks. The national office waits for all thirteen replies and files successful applications in character order. A rejection reaches the caller before any bytes are printed. On success, the printer can use the archive only after OfficeFloor has enforced the audit.
 
 ## What stayed the same
 
-[Bureau.java](src/main/java/example/greetings/Bureau.java) holds the original budgets and palette indices. [Paperwork.java](src/main/java/example/greetings/Paperwork.java) reproduces the 32-bit arithmetic, seals, votes and receipts. The twelve original receipts still produce ledger `0x0bef2f7e`. Office 13 receives a separate permit and prints a plain LF. The complete greeting is 188 bytes, including the ANSI escapes, resets and final LF.
+[Bureau.java](src/main/java/io/github/henkpoley/greetings/Bureau.java) holds the original budgets and palette indices. [Paperwork.java](src/main/java/io/github/henkpoley/greetings/Paperwork.java) reproduces the 32-bit arithmetic, seals, votes and receipts. The twelve original receipts still produce ledger `0x0bef2f7e`. Office 13 receives a separate permit and prints a plain LF. The complete greeting is 188 bytes, including the ANSI escapes, resets and final LF.
 
 ## Build and verify
 
@@ -69,7 +71,7 @@ mvn clean package
 java -jar target/hello-officefloor.jar --minutes
 ```
 
-The nine JUnit tests cover the registered functions, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
+The ten JUnit tests cover the registered functions, office numbering, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
 
 On macOS or Linux with a C11 compiler, compare the rebuilt JAR with the original C program.
 

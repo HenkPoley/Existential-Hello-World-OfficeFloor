@@ -1,4 +1,4 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,6 +77,7 @@ class DepartmentTest {
             var stdout = new ByteArrayOutputStream();
             var job = Department.submit(floor, stdout, null, bureau.number());
             var ex = assertThrows(ExecutionException.class, () -> job.get(15, TimeUnit.SECONDS));
+            assertInstanceOf(MotionRejectedException.class, ex.getCause());
             assertTrue(ex.getCause().getMessage().contains(bureau.office));
             assertTrue(ex.getCause().getMessage().contains("3 in favour, 1 against, 1 abstaining"));
             assertEquals(0, stdout.size());

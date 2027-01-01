@@ -1,6 +1,8 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
-import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 
 import static java.lang.Integer.rotateLeft;
 import static java.lang.Integer.rotateRight;
@@ -22,13 +24,13 @@ final class Paperwork {
 
     record Permit(Bureau bureau, int glyph, int colour, int receipt, Minutes minutes) {
         boolean hasValidReceipt() {
-            return receipt == receiptFor(glyph, bureau.ordinal(), colour);
+            return receipt == receiptFor(glyph, bureau.position(), colour);
         }
     }
 
     private final Bureau bureau;
     private final boolean veto;
-    private final Vote[] votes = new Vote[Member.values().length];
+    private final Map<Member, Vote> votes = new EnumMap<>(Member.class);
     private Status status = Status.NOT_YET_EXISTING;
     private int magic, serial, payload, colour, seal;
     private Minutes minutes;
@@ -55,21 +57,21 @@ final class Paperwork {
     private int calculateSeal() {
         int value = rotateLeft(MAGIC ^ serial, 1);
         value = rotateLeft(value ^ payload, 1);
-        value = rotateLeft(value ^ bureau.ordinal(), 1);
+        value = rotateLeft(value ^ bureau.position(), 1);
         value = rotateLeft(value ^ colour, 1);
         return rotateLeft(value ^ bureau.jurisdiction.code, 1);
     }
 
     private boolean genuine() {
-        return magic == MAGIC && serial == 100000 + bureau.ordinal()
+        return magic == MAGIC && serial == 100000 + bureau.position()
                 && colour >= 0 && colour <= 255 && seal == calculateSeal();
     }
 
     void prepare() {
         require(status == Status.NOT_YET_EXISTING && magic == 0, "Duplicate paperwork");
         magic = MAGIC;
-        serial = 100000 + bureau.ordinal();
-        payload = rotateLeft(bureau.identity() ^ key(bureau.ordinal()), 1) + 0x12345678;
+        serial = 100000 + bureau.position();
+        payload = rotateLeft(bureau.identity() ^ key(bureau.position()), 1) + 0x12345678;
         colour = bureau.colour();
         seal = calculateSeal();
     }
@@ -81,25 +83,27 @@ final class Paperwork {
 
     // Five OfficeFloor teams may arrive in any order. Each has exactly one seat.
     synchronized void vote(Member member) {
-        require(status == Status.PROVISIONAL && votes[member.ordinal()] == null, "Invalid ballot");
+        require(status == Status.PROVISIONAL && !votes.containsKey(member), "Invalid ballot");
         Vote vote = Vote.AYE;
         if (!genuine() || (veto && member == Member.CHAIR)) {
             vote = Vote.NAY;
         } else if (member == Member.STILL_LOOKING_FOR_THE_AGENDA) {
             vote = Vote.ABSTAIN;
         }
-        votes[member.ordinal()] = vote;
+        votes.put(member, vote);
     }
 
     private int count(Vote vote) {
-        return (int) Arrays.stream(votes).filter(v -> v == vote).count();
+        return Collections.frequency(votes.values(), vote);
     }
 
     synchronized void recognise() {
         require(status == Status.PROVISIONAL, "Hearing out of order");
         minutes = new Minutes(count(Vote.AYE), count(Vote.NAY), count(Vote.ABSTAIN));
-        require(minutes.passed(), "Motion rejected (" + minutes.ayes() + " in favour, "
-                + minutes.nays() + " against, " + minutes.abstentions() + " abstaining)");
+        if (!minutes.passed()) {
+            throw new MotionRejectedException(onRecord("Motion rejected (" + minutes.ayes() + " in favour, "
+                    + minutes.nays() + " against, " + minutes.abstentions() + " abstaining)"));
+        }
         status = Status.RECOGNISED;
     }
 
@@ -115,9 +119,9 @@ final class Paperwork {
 
     void issuePermit() {
         require(status == Status.IRREVOCABLY_PRINTABLE && permit == null, "Unauthorised typography");
-        int glyph = rotateRight(payload - 0x12345678, 1) ^ key(bureau.ordinal());
+        int glyph = rotateRight(payload - 0x12345678, 1) ^ key(bureau.position());
         require(glyph >= 0 && glyph <= 127, "Character outside jurisdiction");
-        permit = new Permit(bureau, glyph, colour, receiptFor(glyph, bureau.ordinal(), colour), minutes);
+        permit = new Permit(bureau, glyph, colour, receiptFor(glyph, bureau.position(), colour), minutes);
     }
 
     Permit permit() {
@@ -127,7 +131,11 @@ final class Paperwork {
 
     private void require(boolean valid, String reason) {
         if (!valid) {
-            throw new IllegalStateException(bureau.office + " (office " + bureau.number() + ") — " + reason);
+            throw new IllegalStateException(onRecord(reason));
         }
+    }
+
+    private String onRecord(String reason) {
+        return bureau.office + " (office " + bureau.number() + ") — " + reason;
     }
 }

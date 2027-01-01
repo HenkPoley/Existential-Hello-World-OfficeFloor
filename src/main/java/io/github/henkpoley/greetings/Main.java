@@ -1,4 +1,4 @@
-package example.greetings;
+package io.github.henkpoley.greetings;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -40,7 +40,11 @@ public final class Main {
                     .get(30, TimeUnit.SECONDS);
             return 0;
         } catch (ExecutionException ex) {
-            System.err.println("Greeting denied. " + ex.getCause().getMessage());
+            if (ex.getCause() instanceof MotionRejectedException rejection) {
+                System.err.println("Greeting denied. " + rejection.getMessage());
+            } else {
+                System.err.println("The Department could not complete its work. " + ex.getCause().getMessage());
+            }
         } catch (TimeoutException ex) {
             System.err.println("Greeting denied. The Department has adjourned without a decision.");
         } catch (InterruptedException ex) {
