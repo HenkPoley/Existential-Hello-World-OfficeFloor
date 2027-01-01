@@ -1,0 +1,48 @@
+prepare:
+  class: io.github.henkpoley.greetings.PrepareForm
+  next: grant
+
+grant:
+  class: io.github.henkpoley.greetings.GrantExistence
+  next: hearing
+
+hearing:
+  class: io.github.henkpoley.greetings.HoldHearing
+  outputs:
+    chair: chair
+    secretary: secretary
+    treasurer: treasurer
+    delegate: delegate
+    agendaSeeker: agendaSeeker
+  next: recognise
+
+chair:
+  class: io.github.henkpoley.greetings.Ballots
+  method: chair
+secretary:
+  class: io.github.henkpoley.greetings.Ballots
+  method: secretary
+treasurer:
+  class: io.github.henkpoley.greetings.Ballots
+  method: treasurer
+delegate:
+  class: io.github.henkpoley.greetings.Ballots
+  method: delegate
+agendaSeeker:
+  class: io.github.henkpoley.greetings.Ballots
+  method: agendaSeeker
+
+recognise:
+  class: io.github.henkpoley.greetings.RecogniseApplicant
+  next: approve
+
+approve:
+  class: io.github.henkpoley.greetings.ApproveApplicant
+  next: authorise
+
+authorise:
+  class: io.github.henkpoley.greetings.AuthoriseTypography
+  next: permit
+
+permit:
+  class: io.github.henkpoley.greetings.IssuePermit

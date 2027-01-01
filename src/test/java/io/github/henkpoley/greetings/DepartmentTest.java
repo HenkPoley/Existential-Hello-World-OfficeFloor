@@ -12,15 +12,17 @@ import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import net.officefloor.frame.api.function.FlowCallback;
 import net.officefloor.frame.api.manage.OfficeFloor;
 
 class DepartmentTest {
-    private static OfficeFloor floor;
+    private static Department department;
     private static byte[] original;
 
     @BeforeAll
@@ -30,29 +32,35 @@ class DepartmentTest {
             original = input.readAllBytes();
             assertEquals(188, original.length);
         }
-        floor = Department.build();
-        floor.openOfficeFloor();
+        department = Department.open();
     }
 
     @AfterAll
     static void close() throws Exception {
-        if (floor != null) floor.close();
+        if (department != null) department.close();
     }
 
     @Test
     void theOfficesAndHearingsActuallyExist() throws Exception {
+        OfficeFloor floor = department.floor();
         assertEquals(14, floor.getOfficeNames().length);
-        int functions = floor.getOffice(Department.NATIONAL).getFunctionNames().length;
+        // OfficeFloor adds a cleanup function of its own. Count only the steps in our YAML.
+        long functions = Arrays.stream(floor.getOffice(Department.NATIONAL).getFunctionNames())
+                .filter(name -> name.startsWith("procedure.")).count();
         for (Bureau bureau : Bureau.values()) {
             var names = Arrays.asList(floor.getOffice(bureau.office).getFunctionNames());
             functions += names.size();
-            assertEquals(5, names.stream().filter(name -> name.startsWith("Ballot of ")).count());
-            assertTrue(names.contains("Hold hearing"));
-            assertTrue(names.contains("Issue permit"));
+            for (var type : Seats.ALL) {
+                String seat = type.getSimpleName();
+                String ballot = "procedure." + seat.substring(0, 1).toLowerCase() + seat.substring(1) + ".procedure";
+                assertTrue(names.contains(ballot), ballot);
+            }
+            assertTrue(names.contains("procedure.hearing.procedure"));
+            assertTrue(names.contains("procedure.permit.procedure"));
         }
-        assertEquals(159, functions);
+        assertEquals(161, functions);
         assertTrue(Arrays.asList(floor.getOffice(Department.NATIONAL).getObjectNames())
-                .contains("National Greeting Archive"));
+                .contains("Office of Actually Doing the Thing.archive"));
     }
 
     @Test
@@ -60,7 +68,7 @@ class DepartmentTest {
         var stdout = new ByteArrayOutputStream();
         var report = new ByteArrayOutputStream();
         try (var minutes = new PrintStream(report, true, StandardCharsets.UTF_8)) {
-            Department.submit(floor, stdout, minutes, 0).get(15, TimeUnit.SECONDS);
+            department.submit(stdout, minutes, 0).get(15, TimeUnit.SECONDS);
         }
         assertArrayEquals(original, stdout.toByteArray());
         var text = report.toString(StandardCharsets.UTF_8);
@@ -76,7 +84,7 @@ class DepartmentTest {
     void vetoAtAnyOfficeSuppressesTheWholeGreeting() throws Exception {
         for (Bureau bureau : Bureau.values()) {
             var stdout = new ByteArrayOutputStream();
-            var job = Department.submit(floor, stdout, null, bureau.number());
+            var job = department.submit(stdout, null, bureau.number());
             var ex = assertThrows(ExecutionException.class, () -> job.get(15, TimeUnit.SECONDS));
             assertInstanceOf(MotionRejectedException.class, ex.getCause());
             assertTrue(ex.getCause().getMessage().contains(bureau.office));
@@ -92,7 +100,7 @@ class DepartmentTest {
         for (int i = 0; i < 16; i++) {
             var output = new ByteArrayOutputStream();
             boolean denied = i % 4 == 0;
-            attempts.add(new Attempt(output, Department.submit(floor, output, null, denied ? 6 : 0), denied));
+            attempts.add(new Attempt(output, department.submit(output, null, denied ? 6 : 0), denied));
         }
         for (var attempt : attempts) {
             if (attempt.denied()) {
@@ -111,9 +119,71 @@ class DepartmentTest {
         var faulty = new OutputStream() {
             @Override public void write(int b) throws IOException { throw new IOException("Out of ink"); }
         };
-        var job = Department.submit(floor, faulty, null, 0);
+        var job = department.submit(faulty, null, 0);
         var ex = assertThrows(ExecutionException.class, () -> job.get(15, TimeUnit.SECONDS));
         assertInstanceOf(IOException.class, ex.getCause());
         assertEquals("Out of ink", ex.getCause().getMessage());
+    }
+
+    /** Calls the real regions, except that Strategic Whitespace misbehaves the given number of times. */
+    private static Regions unreliable(int times, AtomicInteger convened, FlowFault fault) {
+        var left = new AtomicInteger(times);
+        return (application, decided) -> {
+            convened.incrementAndGet();
+            if (application.bureau() == Bureau.SPACE && left.getAndDecrement() > 0) fault.strike(decided);
+            else department.regions().submit(application, decided);
+        };
+    }
+
+    private interface FlowFault { void strike(FlowCallback decided) throws Exception; }
+
+    private static void crash(FlowCallback decided) throws Exception {
+        try {
+            decided.run(new IllegalStateException("The chair fell over"));
+        } catch (Throwable ex) {
+            throw new Exception(ex);
+        }
+    }
+
+    @Test
+    void theSupervisorRestartsOnlyTheOfficeThatCrashed() throws Exception {
+        var stdout = new ByteArrayOutputStream();
+        var convened = new AtomicInteger();
+        department.submit(new Request(unreliable(1, convened, DepartmentTest::crash), stdout, null, 0))
+                .get(15, TimeUnit.SECONDS);
+        assertArrayEquals(original, stdout.toByteArray());
+        assertEquals(14, convened.get());
+    }
+
+    @Test
+    void theSupervisorGivesUpOnAnOfficeThatKeepsCrashing() {
+        var stdout = new ByteArrayOutputStream();
+        var convened = new AtomicInteger();
+        var job = department.submit(new Request(unreliable(99, convened, DepartmentTest::crash), stdout, null, 0));
+        var ex = assertThrows(ExecutionException.class, () -> job.get(15, TimeUnit.SECONDS));
+        assertTrue(ex.getCause().getMessage().contains("gave up after 3 attempts"));
+        assertTrue(ex.getCause().getMessage().contains("Strategic Whitespace"));
+        assertEquals(0, stdout.size());
+        assertEquals(15, convened.get());
+    }
+
+    @Test
+    void theSupervisorRestartsAnOfficeThatNeverReplies() throws Exception {
+        var stdout = new ByteArrayOutputStream();
+        var convened = new AtomicInteger();
+        department.submit(new Request(unreliable(1, convened, decided -> { }), stdout, null, 0))
+                .get(25, TimeUnit.SECONDS);
+        assertArrayEquals(original, stdout.toByteArray());
+        assertEquals(14, convened.get());
+    }
+
+    @Test
+    void aVetoIsNeverRetried() {
+        var convened = new AtomicInteger();
+        var job = department.submit(new Request(unreliable(0, convened, decided -> { }),
+                new ByteArrayOutputStream(), null, 6));
+        var ex = assertThrows(ExecutionException.class, () -> job.get(15, TimeUnit.SECONDS));
+        assertInstanceOf(MotionRejectedException.class, ex.getCause());
+        assertEquals(13, convened.get());
     }
 }

@@ -124,7 +124,7 @@ final class Paperwork {
             return Collections.frequency(votes.values(), vote);
         }
 
-        synchronized Recognised recognise() {
+        synchronized Recognised recognise() throws MotionRejectedException {
             var minutes = new Minutes(count(Vote.AYE), count(Vote.NAY), count(Vote.ABSTAIN));
             if (!minutes.passed()) {
                 throw new MotionRejectedException(form.onRecord("Motion rejected (" + minutes.ayes()

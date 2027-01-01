@@ -4,8 +4,26 @@ Adapted from Jean-Francois Lachance-Caumartin's Existential Hello World
 https://github.com/effjy/Existential-Hello-World/tree/a2102613a0da8f35d758822b9da688d730857f2e
 The original work is distributed under the MIT license (LICENSE-hello.txt).
 
-The executable includes the unmodified OfficeFrame 4.2.0 classes from OfficeFloor
+The executable includes unmodified classes from these projects.
+
+OfficeFloor 4.2.0: officeframe, officecompiler, officexml, officemodelgen, officecompose,
+officeprocedure, officegovern, officemanagedobject and officeteam
 https://github.com/officefloor/OfficeFloor
 Copyright Daniel Sagenschneider and contributors.
-Distributed under Apache License 2.0 (LICENSE-officeframe.txt).
+Apache License 2.0 (LICENSE-officeframe.txt).
+
+Jackson 3.1.2 (jackson-core, jackson-databind, jackson-dataformat-yaml) and jackson-annotations 2.21
+https://github.com/FasterXML/jackson
+Copyright Tatu Saloranta and contributors.
+Apache License 2.0 (LICENSE-officeframe.txt). See also NOTICE, FastDoubleParser-LICENSE,
+FastDoubleParser-NOTICE and thirdparty-LICENSE.
+
+SnakeYAML Engine 3.0.1
+https://bitbucket.org/snakeyaml/snakeyaml-engine
+Apache License 2.0 (LICENSE-officeframe.txt).
+
+ClassGraph 4.8.179
+https://github.com/classgraph/classgraph
+MIT License (LICENSE-ClassGraph.txt in the root of the JAR).
+
 This is an independent example.

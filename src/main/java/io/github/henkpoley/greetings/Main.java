@@ -14,8 +14,9 @@ public final class Main {
             """;
 
     public static void main(String[] args) {
-        int status = run(args);
-        if (status != 0) System.exit(status);
+        // Exit without closing the building. OfficeFloor 4.2.0 waits forever for a stuck committee member,
+        // and by now the greeting has been printed or refused.
+        System.exit(run(args));
     }
 
     private static int run(String[] args) {
@@ -34,10 +35,9 @@ public final class Main {
                 return 2;
             }
         }
-        try (var floor = Department.build()) {
-            floor.openOfficeFloor();
-            Department.submit(floor, System.out, minutes ? System.err : null, veto)
-                    .get(30, TimeUnit.SECONDS);
+        try {
+            // The supervisor gives up first. Three attempts take at most 30 seconds.
+            Department.open().submit(System.out, minutes ? System.err : null, veto).get(40, TimeUnit.SECONDS);
             return 0;
         } catch (ExecutionException ex) {
             if (ex.getCause() instanceof MotionRejectedException rejection) {

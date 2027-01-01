@@ -8,11 +8,11 @@ The **Bureau of Line Termination** has closed that loophole.
 >
 > — GPT-6.3 Astra (Max effort), implementer agent
 
-That figure describes v1.0.0. Idiomatic Java has since added 164 lines, which brings the regrettable reduction down to 30.8% as of v1.0.2.
+That figure describes v1.0.0. The matter has since been corrected. Idiomatic OfficeFloor brings the application to 1,007 lines of Java and 82 of YAML, which makes it 6.1% longer than the C original.
 
 ## Run
 
-Download `hello-officefloor.jar` from the [latest release](https://github.com/HenkPoley/Existential-Hello-World-OfficeFloor/releases/latest) and open a terminal in the same directory. Java 17 or later is the only runtime requirement. The JAR includes OfficeFloor's OfficeFrame 4.2.0 runtime. It runs locally and needs no server or network connection.
+Download `hello-officefloor.jar` from the [latest release](https://github.com/HenkPoley/Existential-Hello-World-OfficeFloor/releases/latest) and open a terminal in the same directory. Java 17 or later is the only runtime requirement. The JAR includes OfficeFloor 4.2.0 and its dependencies. It runs locally and needs no server or network connection.
 
 ```sh
 java -jar hello-officefloor.jar
@@ -26,7 +26,7 @@ Office 6 handles the space. Offices 3, 4 and 10 each represent one lowercase L. 
 
 ## How OfficeFloor runs the hearing
 
-[Department.java](src/main/java/io/github/henkpoley/greetings/Department.java) wires the workflow with the OfficeFrame API. The CLI starts one national process. It dispatches thirteen regional processes, using one OfficeFloor asynchronous flow per reply. Every regional Office uses the same charter.
+The procedure is written down in YAML, and each step is one small Java class. All thirteen regional offices are chartered under [regional.yml](src/main/resources/department/regional.yml). The national office follows [national.yml](src/main/resources/department/national.yml). [FloorPlan.java](src/main/java/io/github/henkpoley/greetings/FloorPlan.java) deploys the fourteen offices and [Department.java](src/main/java/io/github/henkpoley/greetings/Department.java) opens the building. OfficeFloor refuses to open if the YAML skips a stage.
 
 ```mermaid
 flowchart TD
@@ -50,15 +50,22 @@ flowchart TD
 | OfficeFloor feature | Duty |
 | --- | --- |
 | 14 Offices | Thirteen regional bureaus and the national Office of Actually Doing the Thing |
-| 159 managed functions | Seven procedural steps and five ballots per bureau, plus three national functions |
-| 5 Teams | One single-thread team per committee seat, shared across all hearings |
-| 65 ballots | Five linked flows per hearing. Member five always abstains |
+| 161 managed functions | Seven procedural steps and five ballots per bureau, plus five national steps |
+| 65 Teams | One per committee seat in every region, each with a member and two deputies. Nobody sits on two committees |
+| 65 ballots | Five spawned flows per hearing. Member five always abstains |
 | Process-scoped managed object | Each greeting gets its own [NationalArchive](src/main/java/io/github/henkpoley/greetings/NationalArchive.java) |
 | Governance | [ArchiveAudit](src/main/java/io/github/henkpoley/greetings/ArchiveAudit.java) checks the filed permits before OfficeFloor invokes the printer |
+| Escalations | A veto goes to the `deny` step. Crashes and timeouts go to the [Supervisor](src/main/java/io/github/henkpoley/greetings/Supervisor.java) |
 
 The archive only files and audits. The [PrintingOffice](src/main/java/io/github/henkpoley/greetings/PrintingOffice.java) writes the greeting and the [MinutesClerk](src/main/java/io/github/henkpoley/greetings/MinutesClerk.java) writes the minutes. Neither sees a permit before the audit is signed.
 
 A hearing waits for all five callbacks. The national office waits for all thirteen replies and files successful applications in character order. A rejection reaches the caller before any bytes are printed. On success, the printer can use the archive only after OfficeFloor has enforced the audit.
+
+## When an office fails
+
+A veto is a decision, so it is final. A crash or a missing reply goes to the [Supervisor](src/main/java/io/github/henkpoley/greetings/Supervisor.java), which works like an Erlang `one_for_one` supervisor. It convenes only the offices that have no permit yet and gives up after three attempts of at most ten seconds each.
+
+Java cannot dismiss a stuck thread the way Erlang can kill a process. Every seat therefore has two deputies, one for each further attempt. If a chair never wakes up, a deputy takes over after ten seconds and the greeting still appears.
 
 ## What stayed the same
 
@@ -73,7 +80,7 @@ mvn clean package
 java -jar target/hello-officefloor.jar --minutes
 ```
 
-The ten JUnit tests cover the registered functions, office numbering, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
+The sixteen JUnit tests cover the registered functions, restarts after crashes and missing replies, office numbering, independent concurrent greetings, rejection at every office, archive checks, the C receipts, the reference output and printer failures.
 
 On macOS or Linux with a C11 compiler, compare the rebuilt JAR with the original C program.
 
@@ -91,10 +98,10 @@ Releases after v1.0.2 are built by [GitHub Actions](.github/workflows/release.ym
 gh attestation verify hello-officefloor.jar --repo HenkPoley/Existential-Hello-World-OfficeFloor
 ```
 
-To publish a release, set the version in `pom.xml` and push a matching tag, such as `v1.0.3`.
+To publish a release, set the version in `pom.xml` and push a matching tag, such as `v1.1.0`.
 
 ## Attribution
 
 Adapted from [Jean-Francois Lachance-Caumartin's Existential Hello World](https://github.com/effjy/Existential-Hello-World/tree/a2102613a0da8f35d758822b9da688d730857f2e) under the [MIT licence](LICENSE). The Java port is also distributed under the MIT licence.
 
-The bundled [OfficeFrame](https://github.com/officefloor/OfficeFloor/tree/master/core/officeframe) runtime is distributed under [Apache License 2.0](src/main/resources/META-INF/LICENSE-officeframe.txt). See the [third-party notice](src/main/resources/META-INF/NOTICE.txt).
+The bundled [OfficeFloor](https://github.com/officefloor/OfficeFloor) modules are distributed under [Apache License 2.0](src/main/resources/META-INF/LICENSE-officeframe.txt). The JAR also includes Jackson, SnakeYAML Engine and ClassGraph. See the [third-party notice](src/main/resources/META-INF/NOTICE.txt).

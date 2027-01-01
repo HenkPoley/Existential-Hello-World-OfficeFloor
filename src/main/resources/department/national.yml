@@ -1,0 +1,24 @@
+convene:
+  class: io.github.henkpoley.greetings.ConveneRegions
+  next: file
+  escalations:
+    net.officefloor.frame.api.escalate.AsynchronousFlowTimedOutEscalation: supervise
+
+file:
+  class: io.github.henkpoley.greetings.FilePermits
+  govern: [ audit ]
+  next: publish
+  escalations:
+    io.github.henkpoley.greetings.MotionRejectedException: deny
+    io.github.henkpoley.greetings.RegionFailedException: supervise
+
+publish:
+  class: io.github.henkpoley.greetings.PublishGreeting
+
+supervise:
+  class: io.github.henkpoley.greetings.Supervisor
+  outputs:
+    restart: convene
+
+deny:
+  class: io.github.henkpoley.greetings.DenyGreeting

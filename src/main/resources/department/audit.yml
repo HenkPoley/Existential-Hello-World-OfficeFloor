@@ -1,0 +1,2 @@
+governance:
+  class: io.github.henkpoley.greetings.ArchiveAudit
